@@ -17,6 +17,8 @@
 package com.android.launcher3.taskbar
 
 import android.animation.AnimatorSet
+import android.graphics.RectF
+import android.os.Looper
 import android.util.SparseArray
 import android.view.View
 import android.view.ViewRootImpl
@@ -34,6 +36,7 @@ import com.android.quickstep.ViewUtils
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import javax.annotation.concurrent.ThreadSafe
 
 /**
@@ -235,6 +238,22 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
 
     @AnyThread
     fun getMaxPinnableCount() = taskbarUIController.taskbarSpecsEvaluator.maxPinnableCount
+
+    /**
+     * [TaskbarUIController.getRestingIconBounds] for the icon matching [v], or null if the
+     * taskbar thread doesn't answer within [timeoutMs].
+     */
+    @AnyThread
+    fun getRestingIconBounds(v: View, timeoutMs: Long): RectF? {
+        val find = { taskbarUIController.getRestingIconBounds(v) }
+        val thread = getTaskbarUiThread()
+        if (Looper.myLooper() == thread.looper) return find()
+        return try {
+            CompletableFuture.supplyAsync(find, thread).get(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     @AnyThread
     fun findMatchingAsyncView(v: View): AsyncView<View> {

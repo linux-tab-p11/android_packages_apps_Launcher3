@@ -23,6 +23,9 @@ import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_IN_APP;
 import static com.android.quickstep.RecentsFilterState.EMPTY_FILTER;
 
 import android.content.Intent;
+import android.graphics.Matrix;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -33,6 +36,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.model.data.ItemInfo;
@@ -448,6 +452,43 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
             }
         }
         return null;
+    }
+
+    /**
+     * Where the icon of the taskbar matching a hotseat item rests on screen: its bounds with the
+     * scales of the views, but without their translations, which animate the taskbar in and out.
+     * Null without a matching icon.
+     */
+    public @Nullable RectF getRestingIconBounds(View view) {
+        if (!(findMatchingView(view) instanceof BubbleTextView icon)) {
+            return null;
+        }
+        // The size the icon is drawn at, which the taskbar may set below the one of the view
+        Rect iconBounds = new Rect();
+        int drawnSize = icon.getIcon() != null ? icon.getIcon().getBounds().width() : 0;
+        if (drawnSize > 0) {
+            icon.getIconBounds(drawnSize, iconBounds);
+        } else {
+            icon.getIconBounds(iconBounds);
+        }
+        RectF bounds = new RectF(iconBounds);
+        Matrix matrix = new Matrix();
+        View v = icon;
+        while (true) {
+            matrix.set(v.getMatrix());
+            matrix.postTranslate(-v.getTranslationX(), -v.getTranslationY());
+            matrix.mapRect(bounds);
+            bounds.offset(v.getLeft() - v.getScrollX(), v.getTop() - v.getScrollY());
+            if (!(v.getParent() instanceof View parent)) {
+                break;
+            }
+            v = parent;
+        }
+        // The root view: from the window to the screen
+        int[] location = new int[2];
+        v.getLocationOnScreen(location);
+        bounds.offset(location[0] - v.getLeft(), location[1] - v.getTop());
+        return bounds;
     }
 
     /**
