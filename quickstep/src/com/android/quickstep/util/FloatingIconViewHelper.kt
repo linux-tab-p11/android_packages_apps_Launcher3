@@ -30,7 +30,10 @@ object FloatingIconViewHelper {
 
     /**
      * Uses [FloatingIconView.getFloatingIconView], but also offsets the [positionOut] for the
-     * hotseat if hotseat is shrank due to the bubble bar presence.
+     * hotseat if hotseat is shrank due to the bubble bar presence. On a desktop-first display an
+     * app closing to a hotseat item goes to the icon of the taskbar instead, which stays on the
+     * home screen in place of the hotseat: the floating icon flies there in a window above the
+     * taskbar, and lands on that icon, hidden while it flies ([fadeOutView]).
      */
     @JvmStatic
     fun getFloatingIconView(
@@ -42,6 +45,8 @@ object FloatingIconViewHelper {
         positionOut: RectF,
         isOpening: Boolean,
     ): FloatingIconView {
+        val taskbarTarget =
+            if (isOpening) null else launcher.getTaskbarTargetIfDesktopFirst(originalView)
         val floatingIconView =
             FloatingIconView.getFloatingIconView(
                 launcher,
@@ -51,8 +56,10 @@ object FloatingIconViewHelper {
                 hideOriginal,
                 positionOut,
                 isOpening,
+                taskbarTarget?.let { launcher.floatingIconOverlay.acquire() },
+                taskbarTarget,
             )
-        if (!isOpening) {
+        if (taskbarTarget == null && !isOpening) {
             launcher.offsetBoundsXToHotseatIfApplicable(positionOut, originalView)
         }
         return floatingIconView
