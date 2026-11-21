@@ -103,6 +103,8 @@ public class FloatingIconView extends FrameLayout implements
 
     private View mOriginalIcon;
     private RectF mPositionOut;
+    // Where the view is, instead of where the original view is
+    private @Nullable RectF mTargetBounds;
     private Runnable mOnTargetChangeRunnable;
 
     private final Rect mFinalDrawableBounds = new Rect();
@@ -211,7 +213,11 @@ public class FloatingIconView extends FrameLayout implements
      * @param positionOut Rect that will hold the size and position of v.
      */
     private void matchPositionOf(Launcher launcher, View v, boolean isOpening, RectF positionOut) {
-        getLocationBoundsForView(launcher, v, isOpening, positionOut);
+        if (mTargetBounds != null) {
+            positionOut.set(mTargetBounds);
+        } else {
+            getLocationBoundsForView(launcher, v, isOpening, positionOut);
+        }
         final InsettableFrameLayout.LayoutParams lp = new InsettableFrameLayout.LayoutParams(
                 Math.round(positionOut.width()),
                 Math.round(positionOut.height()));
@@ -546,6 +552,10 @@ public class FloatingIconView extends FrameLayout implements
 
     @Override
     public void onGlobalLayout() {
+        if (mTargetBounds != null) {
+            // The original view is not where this view goes
+            return;
+        }
         if (mOriginalIcon != null && mOriginalIcon.isAttachedToWindow() && mPositionOut != null) {
             getLocationBoundsForView(mLauncher, mOriginalIcon, mIsOpening, sTmpRectF);
             sTmpRectF.offset(0, mIconOffsetY);
@@ -567,8 +577,19 @@ public class FloatingIconView extends FrameLayout implements
      */
     @UiThread
     public static IconLoadResult fetchIcon(Launcher l, View v, ItemInfo info, boolean isOpening) {
+        return fetchIcon(l, v, info, isOpening, null);
+    }
+
+    /** Same as above, for an icon at targetBounds instead of where v is, if not null */
+    @UiThread
+    private static IconLoadResult fetchIcon(Launcher l, View v, ItemInfo info, boolean isOpening,
+            @Nullable RectF targetBounds) {
         RectF position = new RectF();
-        getLocationBoundsForView(l, v, isOpening, position);
+        if (targetBounds != null) {
+            position.set(targetBounds);
+        } else {
+            getLocationBoundsForView(l, v, isOpening, position);
+        }
 
         final FastBitmapDrawable btvIcon;
         final Supplier<Drawable> btvDrawableSupplier;
@@ -629,8 +650,22 @@ public class FloatingIconView extends FrameLayout implements
     public static FloatingIconView getFloatingIconView(Launcher launcher, View originalView,
             @Nullable AsyncView<View> visibilitySyncView, @Nullable AsyncView<View> fadeOutView,
             boolean hideOriginal, RectF positionOut, boolean isOpening) {
+        return getFloatingIconView(launcher, originalView, visibilitySyncView, fadeOutView,
+                hideOriginal, positionOut, isOpening, null, null);
+    }
+
+    /**
+     * Same as above, in {@code overlay} instead of the root view of the launcher, if not null: a
+     * view that covers the screen like it, in a window above other ones, such as the taskbar; and
+     * at {@code targetBounds} instead of where the original view is, if not null, such as an
+     * icon of the taskbar that stands for it.
+     */
+    public static FloatingIconView getFloatingIconView(Launcher launcher, View originalView,
+            @Nullable AsyncView<View> visibilitySyncView, @Nullable AsyncView<View> fadeOutView,
+            boolean hideOriginal, RectF positionOut, boolean isOpening,
+            @Nullable ViewGroup overlay, @Nullable RectF targetBounds) {
         final DragLayer dragLayer = launcher.getDragLayer();
-        ViewGroup parent = (ViewGroup) dragLayer.getParent();
+        ViewGroup parent = overlay != null ? overlay : (ViewGroup) dragLayer.getParent();
         FloatingIconView view = launcher.getViewCache().getView(R.layout.floating_icon_view,
                 launcher, parent);
         view.recycle();
@@ -641,15 +676,18 @@ public class FloatingIconView extends FrameLayout implements
         view.mMatchVisibilityView = visibilitySyncView;
         view.mFadeOutView = fadeOutView;
         view.mPositionOut = positionOut;
+        view.mTargetBounds = targetBounds;
 
         // Get the drawable on the background thread
         boolean shouldLoadIcon = originalView.getTag() instanceof ItemInfo && hideOriginal;
         if (shouldLoadIcon) {
-            if (sIconLoadResult != null && sIconLoadResult.itemInfo == originalView.getTag()) {
+            // A preloaded icon has the size of the original view
+            if (targetBounds == null && sIconLoadResult != null
+                    && sIconLoadResult.itemInfo == originalView.getTag()) {
                 view.mIconLoadResult = sIconLoadResult;
             } else {
                 view.mIconLoadResult = fetchIcon(launcher, originalView,
-                        (ItemInfo) originalView.getTag(), isOpening);
+                        (ItemInfo) originalView.getTag(), isOpening, targetBounds);
             }
             view.setOriginalDrawableBackground(view.mIconLoadResult.btvDrawable);
         }
@@ -714,7 +752,9 @@ public class FloatingIconView extends FrameLayout implements
     }
 
     private void finish(DragLayer dragLayer) {
-        ((ViewGroup) dragLayer.getParent()).removeView(this);
+        if (getParent() instanceof ViewGroup parent) {
+            parent.removeView(this);
+        }
         dragLayer.removeView(mListenerView);
         recycle();
         mLauncher.getViewCache().recycleView(R.layout.floating_icon_view, this);
@@ -734,6 +774,7 @@ public class FloatingIconView extends FrameLayout implements
         mFinalDrawableBounds.setEmpty();
         mIsOpening = false;
         mPositionOut = null;
+        mTargetBounds = null;
         mListenerView.setListener(null);
         mOriginalIcon = null;
         mOnTargetChangeRunnable = null;

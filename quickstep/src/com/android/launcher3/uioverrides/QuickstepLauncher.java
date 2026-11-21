@@ -211,6 +211,7 @@ import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.AnimUtils;
 import com.android.quickstep.util.AsyncClockEventDelegate;
+import com.android.quickstep.util.FloatingIconOverlay;
 import com.android.quickstep.util.LauncherUnfoldAnimationController;
 import com.android.quickstep.util.QuickstepOnboardingPrefs;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
@@ -258,6 +259,12 @@ import java.util.stream.Stream;
 
 public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         SystemShortcut.BubbleActivityStarter {
+
+    /** How long the app close animation waits for the position of an icon of the taskbar */
+    private static final long TASKBAR_ICON_TARGET_TIMEOUT_MS = 32;
+
+    private @Nullable FloatingIconOverlay mFloatingIconOverlay;
+
     private static final boolean TRACE_LAYOUTS =
             SystemProperties.getBoolean("persist.debug.trace_layouts", false);
     private static final String TRACE_RELAYOUT_CLASS =
@@ -1259,6 +1266,37 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     /** Offset [targetRect] to account for the hotseat translation if applicable. */
+    /**
+     * On a desktop-first display the taskbar stays on the home screen in place of the hotseat,
+     * whose icons are hidden: an app closing to a hotseat item goes to the icon of the taskbar.
+     * Returns where that icon rests, in the drag layer, or null to close to targetView.
+     */
+    public @Nullable RectF getTaskbarTargetIfDesktopFirst(View targetView) {
+        if (!(targetView.getTag() instanceof ItemInfo itemInfo) || !itemInfo.isInHotseat()
+                || !DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay()) {
+            return null;
+        }
+        TaskbarInteractor ti = mTaskbarInteractor;
+        RectF bounds = ti == null ? null
+                : ti.getRestingIconBounds(targetView, TASKBAR_ICON_TARGET_TIMEOUT_MS);
+        if (bounds == null) {
+            return null;
+        }
+        // From the screen to the drag layer, which the floating icon is relative to
+        int[] location = new int[2];
+        getDragLayer().getLocationOnScreen(location);
+        bounds.offset(-location[0], -location[1]);
+        return bounds;
+    }
+
+    /** A window above the taskbar for floating icons that land on it */
+    public FloatingIconOverlay getFloatingIconOverlay() {
+        if (mFloatingIconOverlay == null) {
+            mFloatingIconOverlay = new FloatingIconOverlay(this);
+        }
+        return mFloatingIconOverlay;
+    }
+
     public void offsetBoundsXToHotseatIfApplicable(RectF targetRect, View targetView) {
         if (!(targetView.getTag() instanceof ItemInfo itemInfo) || !itemInfo.isInHotseat()) {
             return;
