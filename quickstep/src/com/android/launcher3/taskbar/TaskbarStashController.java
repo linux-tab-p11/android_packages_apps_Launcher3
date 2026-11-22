@@ -591,6 +591,15 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     }
 
     /**
+     * Returns the height that taskbar will be touchable when unstashed, regardless of the current
+     * stash state.
+     */
+    public int getUnstashedTouchableHeight() {
+        return mUnstashedHeight
+                + mActivity.getDeviceProfile().getTaskbarProfile().getBottomMargin();
+    }
+
+    /**
      * Returns the height that taskbar will inset when inside apps.
      *
      * @see android.view.WindowInsets.Type#navigationBars()
