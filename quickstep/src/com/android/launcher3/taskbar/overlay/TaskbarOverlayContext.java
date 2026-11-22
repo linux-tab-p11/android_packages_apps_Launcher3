@@ -65,6 +65,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     private final TaskbarPopupController mPopupController;
 
     private final int mStashedTaskbarHeight;
+    private final int mUnstashedTaskbarHeight;
     private final TaskbarUIController mUiController;
 
     private @Nullable TaskbarSearchSessionController mSearchSessionController;
@@ -85,6 +86,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         mDragController.init(controllers, null);
         mDragLayer = new TaskbarOverlayDragLayer(this);
         mStashedTaskbarHeight = controllers.taskbarStashController.getStashedHeight();
+        mUnstashedTaskbarHeight = controllers.taskbarStashController.getUnstashedTouchableHeight();
 
         // Apply the blur or blur fallback style to the current theme.
         getTheme().applyStyle(R.style.AllAppsBlurStyle, true);
@@ -111,6 +113,15 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
 
     int getStashedTaskbarHeight() {
         return mStashedTaskbarHeight;
+    }
+
+    /** Height of the taskbar when it is shown, including its bottom margin. */
+    int getUnstashedTaskbarHeight() {
+        return mUnstashedTaskbarHeight;
+    }
+
+    boolean isPhoneMode() {
+        return mTaskbarContext.isPhoneMode();
     }
 
     public TaskbarOverlayController getOverlayController() {
