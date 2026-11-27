@@ -215,6 +215,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason;
 import lineageos.providers.LineageSettings;
 
 import java.io.PrintWriter;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -2593,11 +2594,30 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         return !(mControllers.uiController instanceof LauncherTaskbarUIController);
     }
 
+    private String mLastProvidedInsets = "";
+
+    private static String describeProvidedInsets(WindowManager.LayoutParams lp) {
+        StringBuilder sb = new StringBuilder(Arrays.toString(lp.providedInsets));
+        if (lp.paramsForRotation != null) {
+            for (WindowManager.LayoutParams p : lp.paramsForRotation) {
+                if (p != null) sb.append(Arrays.toString(p.providedInsets));
+            }
+        }
+        return sb.toString();
+    }
+
     void notifyUpdateLayoutParams() {
         if (mDragLayer.isAttachedToWindow()) {
             // Copy the current windowLayoutParams to mLastUpdatedLayoutParams and compare the diff.
             // If there is no change, we will skip the call to updateViewLayout.
             int changes = mLastUpdatedLayoutParams.copyFrom(mWindowLayoutParams);
+            // The insets providers change in place (TaskbarInsetsController), and copyFrom()
+            // compares the array with itself: compare their contents as last sent instead.
+            String providedInsets = describeProvidedInsets(mWindowLayoutParams);
+            if (!providedInsets.equals(mLastProvidedInsets)) {
+                mLastProvidedInsets = providedInsets;
+                changes |= WindowManager.LayoutParams.LAYOUT_CHANGED;
+            }
             if (changes == 0) {
                 return;
             }
