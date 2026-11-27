@@ -917,6 +917,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             @Override
             public void onAnimationEnd(Animator animation) {
                 mAnimator = null;
+                // The insets were computed at the start, while animating: once stashed for
+                // good, an app may get none (see getContentHeightToReportToApps).
+                mControllers.runAfterInit(() -> mControllers.taskbarInsetsController
+                        .onTaskbarOrBubblebarWindowHeightOrInsetsChanged());
 
                 if (!mIsStashed) {
                     tryStartTaskbarTimeout();
