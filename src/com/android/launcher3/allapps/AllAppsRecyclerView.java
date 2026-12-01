@@ -361,8 +361,12 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     @Override
     public int getScrollBarMarginBottom() {
-        return getRootWindowInsets() == null ? 0
+        int insetBottom = getRootWindowInsets() == null ? 0
                 : getRootWindowInsets().getSystemWindowInsetBottom();
+        ActivityAllAppsContainerView<?> appsView =
+                ActivityContext.lookupContext(getContext()).getAppsView();
+        return appsView == null ? insetBottom
+                : Math.max(insetBottom, appsView.getNavBarScrimHeight());
     }
 
     @Override

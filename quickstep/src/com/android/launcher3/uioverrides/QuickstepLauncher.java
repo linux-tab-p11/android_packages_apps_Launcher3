@@ -141,6 +141,7 @@ import com.android.launcher3.appprediction.PredictionRowView;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
+import com.android.launcher3.deviceprofile.TaskbarProfile;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.hybridhotseat.HotseatPredictionController;
@@ -1287,6 +1288,20 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         getDragLayer().getLocationOnScreen(location);
         bounds.offset(-location[0], -location[1]);
         return bounds;
+    }
+
+    /**
+     * The taskbar of a desktop-first display stays shown over all apps. With auto-hide it still
+     * reports its stashed insets, so they don't tell how much of all apps it covers.
+     */
+    @Override
+    public int getTaskbarHeightOverAllApps() {
+        if (mTaskbarUiState == null || mTaskbarUiState.isTransientTaskbar()
+                || !DisplayController.getInfo(this).getShowDesktopTaskbarForFreeformDisplay()) {
+            return 0;
+        }
+        TaskbarProfile profile = mTaskbarUiState.getDeviceProfile().getTaskbarProfile();
+        return profile.getHeight() + profile.getBottomMargin();
     }
 
     /** A window above the taskbar for floating icons that land on it */

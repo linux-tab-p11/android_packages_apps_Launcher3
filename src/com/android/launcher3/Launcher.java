@@ -2768,6 +2768,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         return mOldConfig.orientation;
     }
 
+    /** Returns how much of the bottom of all apps is covered by a taskbar that stays shown. */
+    public int getTaskbarHeightOverAllApps() {
+        return 0;
+    }
+
     /**
      * Returns the CellLayout of the specified container at the specified screen.
      *

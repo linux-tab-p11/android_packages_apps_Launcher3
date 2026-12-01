@@ -55,6 +55,8 @@ public class TaskbarAutohideSuspendController implements
     public static final int FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN = 1 << 9;
     // Taskbar hiding is suspended due to expanded bubbles or animating bubbles.
     public static final int FLAG_AUTOHIDE_SUSPEND_BUBBLES = 1 << 10;
+    // User has Taskbar all apps open above a persistent Taskbar.
+    public static final int FLAG_AUTOHIDE_SUSPEND_ALL_APPS = 1 << 11;
 
     @IntDef(flag = true, value = {
             FLAG_AUTOHIDE_SUSPEND_FULLSCREEN,
@@ -68,13 +70,15 @@ public class TaskbarAutohideSuspendController implements
             FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW,
             FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN,
             FLAG_AUTOHIDE_SUSPEND_BUBBLES,
+            FLAG_AUTOHIDE_SUSPEND_ALL_APPS,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutohideSuspendFlag {}
 
     /** Flags that require the taskbar window to be visible. */
     private static final int FLAGS_FORCE_VISIBLE =
-            FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR | FLAG_AUTOHIDE_SUSPEND_BUBBLES;
+            FLAG_AUTOHIDE_SUSPEND_TRANSIENT_TASKBAR | FLAG_AUTOHIDE_SUSPEND_BUBBLES
+                    | FLAG_AUTOHIDE_SUSPEND_ALL_APPS;
 
     private final TaskbarActivityContext mActivity;
     private final SystemUiProxy mSystemUiProxy;
@@ -124,6 +128,11 @@ public class TaskbarAutohideSuspendController implements
         return (mAutohideSuspendFlags & FLAG_AUTOHIDE_SUSPEND_IN_LAUNCHER) != 0;
     }
 
+    /** Returns whether a persistent Taskbar stays shown below Taskbar all apps. */
+    public boolean isSuspendedForAllApps() {
+        return (mAutohideSuspendFlags & FLAG_AUTOHIDE_SUSPEND_ALL_APPS) != 0;
+    }
+
     /** Whether we're in a state that requires the taskbar window to be visible. */
     public boolean shouldForceVisible() {
         return (mAutohideSuspendFlags & FLAGS_FORCE_VISIBLE) != 0;
@@ -166,6 +175,8 @@ public class TaskbarAutohideSuspendController implements
                 "FLAG_AUTOHIDE_SUSPEND_GROWTH_NUDGE_OPEN");
         appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_BUBBLES,
                 "FLAG_AUTOHIDE_SUSPEND_BUBBLES");
+        appendFlag(str, flags, FLAG_AUTOHIDE_SUSPEND_ALL_APPS,
+                "FLAG_AUTOHIDE_SUSPEND_ALL_APPS");
         return str.toString();
     }
 }

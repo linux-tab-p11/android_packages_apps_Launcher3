@@ -784,6 +784,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Handles stashing/un-stashing taskbar in desktop mode.
      */
     public void updateAndAnimatePinnedTaskbar(boolean isStashed) {
+        if (isStashed && mControllers.taskbarAutohideSuspendController.isSuspendedForAllApps()) {
+            return;
+        }
         boolean shouldApplyState = false;
         int stashFlag = FLAG_STASHED_IN_APP_AUTO;
 
