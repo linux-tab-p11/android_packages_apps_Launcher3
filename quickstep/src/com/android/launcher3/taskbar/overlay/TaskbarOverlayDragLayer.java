@@ -176,10 +176,10 @@ public class TaskbarOverlayDragLayer extends
     }
 
     /**
-     * A persistent taskbar that auto-stashes (desktop mode without "always show taskbar") reports
-     * its stashed height to apps, even while it is shown. It stays shown while all apps is open,
-     * and the overlay window sits below it, so the bottom of the apps view would be drawn under
-     * the taskbar. Inset the overlay by the full taskbar height instead.
+     * A persistent taskbar that auto-stashes (desktop mode without "always show taskbar") may
+     * report its stashed height, or nothing, to apps. It stays shown while all apps is open, and
+     * the overlay window sits below it, so the bottom of the apps view would be drawn under the
+     * taskbar. Inset the overlay by the full taskbar height instead.
      */
     private WindowInsets updateInsetsForPersistentTaskbar(WindowInsets oldInsets) {
         if (mContainer.isPhoneMode()) {
@@ -187,7 +187,7 @@ public class TaskbarOverlayDragLayer extends
         }
         Insets oldNavInsets = oldInsets.getInsets(WindowInsets.Type.navigationBars());
         int taskbarHeight = mContainer.getUnstashedTaskbarHeight();
-        if (oldNavInsets.bottom == 0 || oldNavInsets.bottom >= taskbarHeight) {
+        if (oldNavInsets.bottom >= taskbarHeight) {
             return oldInsets;
         }
         return new WindowInsets.Builder(oldInsets)

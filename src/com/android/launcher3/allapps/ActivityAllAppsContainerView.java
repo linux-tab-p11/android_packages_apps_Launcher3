@@ -1218,6 +1218,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return 0;
     }
 
+    protected void updateNavBarScrimHeight(@Nullable WindowInsets insets) {
+        if (insets == null) {
+            return;
+        }
+        mNavBarScrimHeight = computeNavBarScrimHeight(insets);
+        applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+    }
+
     /**
      * Returns the current height of nav bar scrim
      */
@@ -1227,8 +1235,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     @Override
     public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
-        mNavBarScrimHeight = computeNavBarScrimHeight(insets);
-        applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+        updateNavBarScrimHeight(insets);
         return super.dispatchApplyWindowInsets(insets);
     }
 

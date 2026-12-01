@@ -42,7 +42,17 @@ public class LauncherAllAppsContainerView extends ActivityAllAppsContainerView<L
 
     @Override
     protected int computeNavBarScrimHeight(WindowInsets insets) {
-        return insets.getTappableElementInsets().bottom;
+        return Math.max(insets.getTappableElementInsets().bottom,
+                mActivityContext.getTaskbarHeightOverAllApps());
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        if (visibility == VISIBLE && getVisibility() != VISIBLE) {
+            // The taskbar may have changed without new insets for this window.
+            updateNavBarScrimHeight(getRootWindowInsets());
+        }
+        super.setVisibility(visibility);
     }
 
     @Override
