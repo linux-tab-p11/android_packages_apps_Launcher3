@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.taskbar.allapps;
 
+import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_ALL_APPS;
 import static com.android.launcher3.taskbar.TaskbarStashController.FLAG_STASHED_IN_TASKBAR_ALL_APPS;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
@@ -95,6 +96,11 @@ final class TaskbarAllAppsViewController {
         if (mContext.isTransientTaskbar()) {
             mTaskbarStashController.updateStateForFlag(FLAG_STASHED_IN_TASKBAR_ALL_APPS, true);
             mTaskbarStashController.applyState();
+        } else if (mTaskbarStashController.shouldAllowTaskbarToAutoStash()) {
+            // All apps sits above a persistent taskbar, which stays shown until all apps closes.
+            mTaskbarControllers.taskbarAutohideSuspendController.updateFlag(
+                    FLAG_AUTOHIDE_SUSPEND_ALL_APPS, true);
+            mTaskbarStashController.updateAndAnimatePinnedTaskbar(/* isStashed= */ false);
         }
 
         Optional.ofNullable(mTaskbarSharedState).ifPresent(s -> s.allAppsVisible = true);
@@ -109,6 +115,9 @@ final class TaskbarAllAppsViewController {
                 mTaskbarStashController.updateStateForFlag(FLAG_STASHED_IN_TASKBAR_ALL_APPS, false);
                 mTaskbarStashController.applyState();
             }
+            // Starts the auto-hide timeout again.
+            mTaskbarControllers.taskbarAutohideSuspendController.updateFlag(
+                    FLAG_AUTOHIDE_SUSPEND_ALL_APPS, false);
         });
     }
 
